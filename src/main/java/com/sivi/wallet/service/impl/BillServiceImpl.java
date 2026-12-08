@@ -10,6 +10,7 @@ import com.sivi.wallet.exception.ErrorCode;
 import com.sivi.wallet.mapper.BillMapper;
 import com.sivi.wallet.repository.*;
 import com.sivi.wallet.service.BillService;
+import com.sivi.wallet.service.helper.BillCancellationHelper;
 import com.sivi.wallet.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class BillServiceImpl implements BillService {
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final TransactionRepository transactionRepository;
+    private final BillCancellationHelper billCancellationHelper;
 
 
     @Override
@@ -101,7 +103,7 @@ public class BillServiceImpl implements BillService {
 
         // Set new balance for wallet & Create transaction (Only if current user is Payer)
         Long transactionId = null;
-        if (isCurrentUserPayer && wallet != null) {
+        if (isCurrentUserPayer) {
             wallet.setBalance(wallet.getBalance().subtract(request.getTotalAmount()));
 
             Transaction tx = Transaction.builder()
@@ -131,7 +133,7 @@ public class BillServiceImpl implements BillService {
                 memberUserId = newGuest.getId();
                 allUserIds.add(memberUserId);
             }
-            boolean isPaid = memberUserId.equals(resolvedPayerId) || Boolean.TRUE.equals(item.getIsPaid());
+            boolean isPaid = memberUserId.equals(resolvedPayerId);
             return BillMapper.toDetailEntity(savedBill.getId(), memberUserId, item.getAmountShare(), isPaid);
         }).toList();
 
@@ -162,7 +164,9 @@ public class BillServiceImpl implements BillService {
         // YOU_OWE
         List<BillDetail> youOweDetails = billDetailRepository.findByUserIdAndIsPaidFalse(currentUserId);
         Set<Long> youOweBillIds = youOweDetails.stream().map(BillDetail::getBillId).collect(Collectors.toSet());
-        Map<Long, Bill> youOweBillsMap = billRepository.findAllById(youOweBillIds).stream()
+        Map<Long, Bill> youOweBillsMap = youOweBillIds.isEmpty() ? Map.of()
+                : billRepository.findAllById(youOweBillIds).stream()
+                .filter(b -> b.getStatus() == BillStatus.PENDING) // Exclude cancelled or settled bills
                 .collect(Collectors.toMap(Bill::getId, b -> b));
 
         // OWES_YOU
@@ -180,7 +184,8 @@ public class BillServiceImpl implements BillService {
         youOweBillsMap.values().forEach(b -> otherUserIds.add(b.getPayerId()));
         oweYouDetails.forEach(d -> otherUserIds.add(d.getUserId()));
 
-        Map<Long, User> userMap = userRepository.findAllById(otherUserIds).stream()
+        Map<Long, User> userMap = otherUserIds.isEmpty() ? Map.of()
+                : userRepository.findAllById(otherUserIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
 
         // Create debt details list
@@ -189,7 +194,7 @@ public class BillServiceImpl implements BillService {
         // Map YOU_OWE
         for (BillDetail detail : youOweDetails) {
             Bill bill = youOweBillsMap.get(detail.getBillId());
-            if (bill != null && !bill.getPayerId().equals(currentUserId)) {
+            if (bill != null && bill.getStatus() == BillStatus.PENDING && !bill.getPayerId().equals(currentUserId)) {
                 User payer = userMap.get(bill.getPayerId());
                 debtItems.add(DebtItemResponse.builder()
                         .billDetailId(detail.getId())
@@ -306,5 +311,13 @@ public class BillServiceImpl implements BillService {
             Group group = bill.getGroupId() != null ? groupRepository.findById(bill.getGroupId()).orElse(null) : null;
             return BillMapper.toResponse(bill, detailResponses, group, payer);
         }).toList();
+    }
+
+    @Override
+    public void cancelBill(Long id) {
+        Long currentUserId = SecurityUtils.getCurrentUserId(userRepository);
+        Bill bill = billRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.BILL_NOT_FOUND));
+
+        billCancellationHelper.cancelBill(bill, currentUserId);
     }
 }
