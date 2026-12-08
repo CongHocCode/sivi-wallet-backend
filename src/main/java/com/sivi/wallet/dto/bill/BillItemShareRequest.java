@@ -16,5 +16,4 @@ public class BillItemShareRequest {
     @Positive(message = "Số tiền chia phải lớn hơn 0")
     private BigDecimal amountShare;
 
-    private Boolean isPaid = false;
 }
