@@ -26,6 +26,7 @@ public class Wallet extends BaseEntity{
     private String name;
 
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
     private WalletType walletType;
 
     @Builder.Default
