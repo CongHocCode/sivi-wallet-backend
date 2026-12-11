@@ -31,6 +31,7 @@ public class Bill extends BaseEntity {
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal totalAmount;
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     private String receiptImageUrl;
