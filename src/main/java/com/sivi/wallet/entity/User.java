@@ -33,4 +33,7 @@ public class User extends BaseEntity {
     @Builder.Default
     @Column(nullable = false)
     private boolean isGuest = false;
+
+    // Null for registered users; stores creator's userId for virtual guests
+    private Long createdByUserId;
 }

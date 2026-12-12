@@ -45,7 +45,7 @@ public class BillServiceImpl implements BillService {
         if (request.getPayerId() != null) {
             finalPayerId = request.getPayerId();
         } else if (request.getPayerName() != null && !request.getPayerName().isBlank()) {
-            User guestPayer = userRepository.save(User.builder().fullName(request.getPayerName()).isGuest(true).build());
+            User guestPayer = userRepository.save(User.builder().fullName(request.getPayerName()).isGuest(true).createdByUserId(currentUserId).build());
             finalPayerId = guestPayer.getId();
         }
         boolean isCurrentUserPayer = finalPayerId.equals(currentUserId);
@@ -129,7 +129,7 @@ public class BillServiceImpl implements BillService {
         List<BillDetail> billDetails = request.getItems().stream().map(item -> {
             Long memberUserId = item.getUserId();
             if (memberUserId == null) {
-                User newGuest = userRepository.save(User.builder().fullName(item.getFullName()).isGuest(true).build());
+                User newGuest = userRepository.save(User.builder().fullName(item.getFullName()).createdByUserId(currentUserId).isGuest(true).build());
                 memberUserId = newGuest.getId();
                 allUserIds.add(memberUserId);
             }
