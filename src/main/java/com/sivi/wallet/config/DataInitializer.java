@@ -50,7 +50,7 @@ public class DataInitializer implements CommandLineRunner {
             User u3 = userRepository.save(User.builder().username("user3").email("user3@sivi.vn").password(passwordEncoder.encode("123456")).fullName("Hùng Phòng Trọ").isGuest(false).build());
 
             // Seed guest user
-            User guest1 = userRepository.save(User.builder().fullName("Bé Lan (Khách)").isGuest(true).build());
+            User guest1 = userRepository.save(User.builder().fullName("Bé Lan (Khách)").createdByUserId(u1.getId()).isGuest(true).build());
 
             // Seed wallets for user1
             walletRepository.save(Wallet.builder().userId(u1.getId()).name("Ví Tiền Mặt").walletType(WalletType.CASH).balance(new BigDecimal("10000000.00")).currency("VND").isActive(true).build());

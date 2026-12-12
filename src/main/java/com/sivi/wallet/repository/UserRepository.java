@@ -19,8 +19,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     long countByIdIn(Collection<Long> userIds);
 
     @Query("SELECT u FROM User u WHERE " +
-            "(LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "((u.isGuest = false AND u.id <> :currentUserId) OR (u.isGuest = true AND u.createdByUserId = :currentUserId)) " +
+            "AND (LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')))")
-    List<User> searchUsers(@Param("keyword") String keyword);
+    List<User> searchUsers(@Param("keyword") String keyword, @Param("currentUserId") Long currentUserId);
 }
