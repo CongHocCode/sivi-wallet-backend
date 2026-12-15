@@ -11,4 +11,5 @@ public interface BillService {
     DebtLedgerResponse getDebts();
     void settleDebt(Long billDetailId, Long walletId);
     List<BillResponse> getMyBills();
+    void cancelBill(Long id);
 }

@@ -37,6 +37,7 @@ public class Transaction extends BaseEntity {
     @Column(nullable = false)
     private TransactionType type; // INCOME, EXPENSE, SETTLEMENT, TRANSFER
 
+    @Column(columnDefinition = "TEXT")
     private String note;
 
     @Builder.Default

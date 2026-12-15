@@ -2,6 +2,7 @@ package com.sivi.wallet.service.impl;
 
 import com.sivi.wallet.dto.transaction.TransactionRequest;
 import com.sivi.wallet.dto.transaction.TransactionResponse;
+import com.sivi.wallet.entity.Bill;
 import com.sivi.wallet.entity.Category;
 import com.sivi.wallet.entity.Transaction;
 import com.sivi.wallet.entity.Wallet;
@@ -10,20 +11,16 @@ import com.sivi.wallet.enums.TransactionType;
 import com.sivi.wallet.exception.AppException;
 import com.sivi.wallet.exception.ErrorCode;
 import com.sivi.wallet.mapper.TransactionMapper;
-import com.sivi.wallet.repository.CategoryRepository;
-import com.sivi.wallet.repository.TransactionRepository;
-import com.sivi.wallet.repository.UserRepository;
-import com.sivi.wallet.repository.WalletRepository;
+import com.sivi.wallet.repository.*;
 import com.sivi.wallet.service.TransactionService;
+import com.sivi.wallet.service.helper.BillCancellationHelper;
+import com.sivi.wallet.service.helper.TransactionLedgerHelper;
 import com.sivi.wallet.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,6 +30,9 @@ public class TransactionServiceImpl implements TransactionService {
     private final TransactionRepository txRepository;
     private final WalletRepository walletRepository;
     private final CategoryRepository categoryRepository;
+    private final BillRepository billRepository;
+    private final BillCancellationHelper billCancellationHelper;
+    private final TransactionLedgerHelper txLedgerHelper;
 
     @Override
     @Transactional
@@ -101,23 +101,17 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction tx = txRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST));
 
-        Wallet wallet = walletRepository.findByIdAndUserIdAndIsActiveTrue(tx.getWalletId(), currentUserId)
-                .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
 
         if (Boolean.TRUE.equals(tx.getIsDeleted())) {
             throw new AppException(ErrorCode.BAD_REQUEST); // Already deleted
         }
 
-        // Refund:
-        if (tx.getType() == TransactionType.EXPENSE) {
-            wallet.setBalance(wallet.getBalance().add(tx.getAmount()));
-        } else if (tx.getType() == TransactionType.INCOME) {
-            wallet.setBalance(wallet.getBalance().subtract(tx.getAmount()));
-        }
+        Optional<Bill> billRelated = billRepository.findByTransactionId(id);
 
-        tx.setIsDeleted(true); // Soft delete
-        txRepository.save(tx);
-        walletRepository.save(wallet);
+        billRelated.ifPresentOrElse(
+                bill -> billCancellationHelper.cancelBill(bill, currentUserId),
+                () -> txLedgerHelper.deleteTransaction(tx, currentUserId)
+        );
     }
 
 }

@@ -42,4 +42,10 @@ public class BillController {
     public ApiResponse<List<BillResponse>> getMyBills() {
         return ApiResponse.success("Lấy danh sách hóa đơn thành công", billService.getMyBills());
     }
+
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> cancelBill(@PathVariable Long id) {
+        billService.cancelBill(id);
+        return ApiResponse.success("Hủy hóa đơn thành công", null);
+    }
 }

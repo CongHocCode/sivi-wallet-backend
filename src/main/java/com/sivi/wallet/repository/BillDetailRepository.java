@@ -11,4 +11,5 @@ public interface BillDetailRepository extends JpaRepository<BillDetail, Long> {
 
     List<BillDetail> findByUserIdAndIsPaidFalse(Long userId);
     List<BillDetail> findByBillIdInAndIsPaidFalse(Collection<Long> billIds);
+    boolean existsByBillIdAndUserIdNotAndIsPaidTrue(Long billId, Long userId);
 }

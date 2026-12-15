@@ -86,6 +86,7 @@ public class GroupServiceImpl implements GroupService {
                     User.builder()
                             .fullName(request.getFullName())
                             .isGuest(true)
+                            .createdByUserId(currentUserId)
                             .build()
             );
         }
