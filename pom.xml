@@ -118,7 +118,7 @@
 		<dependency>
     		<groupId>org.flywaydb</groupId>
 		    <artifactId>flyway-database-tidb</artifactId>
-		    <version>${flyway.version}</version>
+		    <version>10.26.3</version>
 		</dependency>
 	</dependencies>
 
