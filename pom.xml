@@ -115,6 +115,11 @@
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-mysql</artifactId>
 		</dependency>
+		<dependency>
+    		<groupId>org.flywaydb</groupId>
+		    <artifactId>flyway-database-tidb</artifactId>
+		    <version>${flyway.version}</version>
+		</dependency>
 	</dependencies>
 
 	<build>
