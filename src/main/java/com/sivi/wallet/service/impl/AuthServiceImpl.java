@@ -2,7 +2,9 @@ package com.sivi.wallet.service.impl;
 
 import com.sivi.wallet.dto.auth.AuthRequest;
 import com.sivi.wallet.dto.auth.AuthResponse;
+import com.sivi.wallet.dto.auth.RefreshTokenRequest;
 import com.sivi.wallet.dto.auth.UserResponse;
+import com.sivi.wallet.entity.RefreshToken;
 import com.sivi.wallet.entity.User;
 import com.sivi.wallet.entity.Wallet;
 import com.sivi.wallet.enums.WalletType;
@@ -12,6 +14,7 @@ import com.sivi.wallet.repository.UserRepository;
 import com.sivi.wallet.repository.WalletRepository;
 import com.sivi.wallet.security.JwtTokenProvider;
 import com.sivi.wallet.service.AuthService;
+import com.sivi.wallet.service.RefreshTokenService;
 import com.sivi.wallet.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -31,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final AuthenticationManager authenticationManager;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional
@@ -60,8 +64,16 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         walletRepository.save(defaultWallet);
 
-        String token = tokenProvider.generateToken(savedUser);
-        return new AuthResponse(savedUser.getId(), token, "Bearer", savedUser.getUsername());
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(savedUser.getId());
+        String accessToken = tokenProvider.generateToken(savedUser);
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getToken())
+                .tokenType("Bearer")
+                .userId(savedUser.getId())
+                .username(savedUser.getUsername())
+                .build();
     }
 
     @Override
@@ -73,8 +85,41 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
 
-        String token = tokenProvider.generateToken(user);
-        return new AuthResponse(user.getId(), token, "Bearer", user.getUsername());
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getId());
+        String accessToken = tokenProvider.generateToken(user);
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getToken())
+                .tokenType("Bearer")
+                .userId(user.getId())
+                .username(user.getUsername())
+                .build();
+    }
+
+    @Transactional
+    @Override
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        RefreshToken newRefreshToken = refreshTokenService.rotateRefreshToken(request.getRefreshToken());
+
+        User user = userRepository.findById(newRefreshToken.getUserId())
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
+        String newAccessToken = tokenProvider.generateToken(user);
+
+        return AuthResponse.builder()
+                .accessToken(newAccessToken)
+                .refreshToken(newRefreshToken.getToken())
+                .tokenType("Bearer")
+                .userId(user.getId())
+                .username(user.getUsername())
+                .build();
+    }
+
+    @Transactional
+    @Override
+    public void logout(RefreshTokenRequest request) {
+        refreshTokenService.revokeToken(request.getRefreshToken());
     }
 
     @Override

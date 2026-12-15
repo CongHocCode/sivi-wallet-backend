@@ -18,7 +18,9 @@ public enum ErrorCode {
     MEMBER_NOT_IN_GROUP("4011", "Một hoặc nhiều thành viên không thuộc nhóm này"),
     BILL_NOT_FOUND("4012", "Không tìm thấy hóa đơn yêu cầu"),
     BILL_ALREADY_HAS_PAYMENTS("4013", "Hóa đơn đã có người thanh toán nợ, không thể hủy hoặc xóa"),
-    INTERNAL_SERVER_ERROR("5000", "Lỗi hệ thống nội bộ, vui lòng thử lại sau");
+    INTERNAL_SERVER_ERROR("5000", "Lỗi hệ thống nội bộ, vui lòng thử lại sau"),
+    INVALID_REFRESH_TOKEN("4010", "Phiên làm việc không hợp lệ hoặc đã bị thu hồi"),
+    REFRESH_TOKEN_EXPIRED("4011", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"),;
 
 
     private final String code;
