@@ -51,4 +51,7 @@ public class Transaction extends BaseEntity {
 
     @Column(nullable = false)
     private LocalDateTime transactionDate;
+
+    @Column(name = "import_batch_id", length = 36)
+    private String importBatchId;
 }
