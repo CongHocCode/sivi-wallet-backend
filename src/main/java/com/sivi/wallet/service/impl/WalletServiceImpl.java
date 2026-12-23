@@ -1,13 +1,14 @@
 package com.sivi.wallet.service.impl;
 
-import com.sivi.wallet.dto.wallet.WalletListResponse;
-import com.sivi.wallet.dto.wallet.WalletRequest;
-import com.sivi.wallet.dto.wallet.WalletResponse;
-import com.sivi.wallet.dto.wallet.WalletTransferRequest;
+import com.sivi.wallet.dto.wallet.*;
+import com.sivi.wallet.entity.Transaction;
 import com.sivi.wallet.entity.Wallet;
+import com.sivi.wallet.enums.SourceType;
+import com.sivi.wallet.enums.TransactionType;
 import com.sivi.wallet.exception.AppException;
 import com.sivi.wallet.exception.ErrorCode;
 import com.sivi.wallet.mapper.WalletMapper;
+import com.sivi.wallet.repository.TransactionRepository;
 import com.sivi.wallet.repository.UserRepository;
 import com.sivi.wallet.repository.WalletRepository;
 import com.sivi.wallet.service.WalletService;
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import static com.sivi.wallet.exception.ErrorCode.*;
@@ -26,6 +29,7 @@ import static com.sivi.wallet.exception.ErrorCode.*;
 public class WalletServiceImpl implements WalletService {
     private final UserRepository userRepository;
     private final WalletRepository walletRepository;
+    private final TransactionRepository transactionRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -85,5 +89,56 @@ public class WalletServiceImpl implements WalletService {
         wallet.setActive(false);
         walletRepository.save(wallet);
         return null;
+    }
+
+    @Override
+    @Transactional
+    public WalletResponse updateWallet(Long id, WalletUpdateRequest request) {
+        Long currentUserId = SecurityUtils.getCurrentUserId(userRepository);
+
+        Wallet wallet = walletRepository.findByIdAndUserIdAndIsActiveTrue(id, currentUserId)
+                .orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_FOUND));
+
+        // 1. Update wallet metadata if provided
+        if (request.getName() != null && !request.getName().isBlank()) {
+            wallet.setName(request.getName().trim());
+        }
+        if (request.getType() != null) {
+            wallet.setWalletType(request.getType());
+        }
+
+        // 2. Reconcile balance and log an ADJUSTMENT transaction if changed
+        if (request.getBalance() != null) {
+            BigDecimal oldBalance = wallet.getBalance();
+            BigDecimal newBalance = request.getBalance();
+            BigDecimal diff = newBalance.subtract(oldBalance);
+
+            if (diff.compareTo(BigDecimal.ZERO) != 0) {
+                wallet.setBalance(newBalance);
+
+                String sign = diff.signum() > 0 ? "+" : "";
+                String adjustmentNote = String.format(
+                        "Điều chỉnh số dư (%s%s đ): %s đ → %s đ",
+                        sign,
+                        diff.toPlainString(),
+                        oldBalance.toPlainString(),
+                        newBalance.toPlainString()
+                );
+
+                Transaction adjustmentTx = Transaction.builder()
+                        .walletId(wallet.getId())
+                        .amount(diff.abs())
+                        .type(TransactionType.ADJUSTMENT)
+                        .note(adjustmentNote)
+                        .sourceType(SourceType.MANUAL)
+                        .isDeleted(false)
+                        .transactionDate(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")))
+                        .build();
+                transactionRepository.save(adjustmentTx);
+            }
+        }
+
+        Wallet savedWallet = walletRepository.save(wallet);
+        return WalletMapper.toResponse(savedWallet);
     }
 }

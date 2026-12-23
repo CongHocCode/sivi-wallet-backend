@@ -1,10 +1,7 @@
 package com.sivi.wallet.controller;
 
 import com.sivi.wallet.dto.common.ApiResponse;
-import com.sivi.wallet.dto.wallet.WalletListResponse;
-import com.sivi.wallet.dto.wallet.WalletRequest;
-import com.sivi.wallet.dto.wallet.WalletResponse;
-import com.sivi.wallet.dto.wallet.WalletTransferRequest;
+import com.sivi.wallet.dto.wallet.*;
 import com.sivi.wallet.service.WalletService;
 import jakarta.validation.Valid;
 import lombok.NoArgsConstructor;
@@ -42,5 +39,10 @@ public class WalletController {
         return ApiResponse.success("Xóa ví thành công", walletService.deleteWallet(id));
     }
 
-
+    @PutMapping("/{id}")
+    public ApiResponse<WalletResponse> updateWallet(
+            @PathVariable Long id,
+            @Valid @RequestBody WalletUpdateRequest request) {
+        return ApiResponse.success("Cập nhật ví thành công", walletService.updateWallet(id, request));
+    }
 }

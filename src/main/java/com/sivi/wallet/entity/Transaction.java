@@ -27,7 +27,6 @@ public class Transaction extends BaseEntity {
     @Column(nullable = false)
     private Long walletId;
 
-    @Column(nullable = false)
     private Long categoryId;
 
     @Column(nullable = false, precision = 15, scale = 2)
@@ -35,7 +34,7 @@ public class Transaction extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private TransactionType type; // INCOME, EXPENSE, SETTLEMENT, TRANSFER
+    private TransactionType type;
 
     @Column(columnDefinition = "TEXT")
     private String note;
