@@ -2,6 +2,7 @@ package com.sivi.wallet.exception;
 
 import com.sivi.wallet.dto.common.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,8 +18,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<Void>> handleRuntimeException(RuntimeException e) {
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("BAD_REQUEST", e.getMessage()));
+        // Log full details strictly on server side, NEVER leak raw messages to client
+        log.error("Unhandled runtime exception: ", e);
+        return ResponseEntity.internalServerError()
+                .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), ErrorCode.INTERNAL_SERVER_ERROR.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)
@@ -56,14 +59,21 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(errorCode.getCode(), errorCode.getMessage()));
     }
 
-    // Bắt riêng lỗi vi phạm ràng buộc CSDL (Tránh lộ cấu trúc SQL ra ngoài)
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolationException(DataIntegrityViolationException e) {
-        // 1. Ghi log chi tiết có đầy đủ câu SQL xuống Console/File để Dev soi debug:
+
         log.error("Database integrity constraint violation: ", e);
 
         // Return safe response (avoid DB's structure exposure)
         return ResponseEntity.badRequest()
                 .body(ApiResponse.error("DATA_INTEGRITY_VIOLATION", "Dữ liệu không hợp lệ hoặc vi phạm ràng buộc hệ thống."));
     }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataAccessException(DataAccessException e) {
+        log.error("Database access error: ", e);
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.error("DATABASE_ERROR", "Dữ liệu không hợp lệ hoặc vi phạm ràng buộc hệ thống."));
+    }
+
 }
