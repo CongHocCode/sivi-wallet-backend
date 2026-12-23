@@ -11,4 +11,5 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
     List<Bill> findByPayerId(Long payerId);
     List<Bill> findByPayerIdAndStatus(Long payerId, BillStatus status);
     Optional<Bill> findByTransactionId(Long transactionId);
+    List<Bill> findByImportBatchId(String importBatchId);
 }

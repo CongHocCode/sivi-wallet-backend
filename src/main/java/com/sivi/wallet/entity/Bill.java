@@ -40,4 +40,7 @@ public class Bill extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BillStatus status = BillStatus.PENDING; // PENDING, SETTLED, CANCELLED
+
+    @Column(name = "import_batch_id", length = 36)
+    private String importBatchId;
 }
