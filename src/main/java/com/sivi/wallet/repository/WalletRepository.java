@@ -11,4 +11,5 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
     Optional<Wallet> findByIdAndUserIdAndIsActiveTrue(Long id, Long userId);
     Long countByUserIdAndIsActiveTrue(Long userId);
     Optional<Wallet> findFirstByUserIdAndIsActiveTrue(Long userId);
+    Optional<Wallet> findByUserIdAndName(Long userId, String name);
 }

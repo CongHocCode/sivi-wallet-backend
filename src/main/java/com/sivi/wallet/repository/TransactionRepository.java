@@ -24,4 +24,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             @Param("month") Integer month,
             @Param("year") Integer year
     );
+
+    List<Transaction> findByImportBatchId(String importBatchId);
+
+    @Query("SELECT t FROM Transaction t JOIN Wallet w ON t.walletId = w.id " +
+            "WHERE w.userId = :userId AND t.isDeleted = false " +
+            "AND (:startDateTime IS NULL OR t.transactionDate >= :startDateTime) " +
+            "AND (:endDateTime IS NULL OR t.transactionDate <= :endDateTime) " +
+            "ORDER BY t.transactionDate DESC")
+    List<Transaction> findTransactionsForBackup(
+            @Param("userId") Long userId,
+            @Param("startDateTime") java.time.LocalDateTime startDateTime,
+            @Param("endDateTime") java.time.LocalDateTime endDateTime
+    );
 }
