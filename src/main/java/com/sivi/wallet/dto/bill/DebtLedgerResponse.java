@@ -9,7 +9,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class DebtLedgerResponse {
-    private BigDecimal totalYouOwe;
-    private BigDecimal totalOwedToYou;
-    private List<DebtItemResponse> debts;
+    private BigDecimal totalYouOwe;                    // Sum of net amounts you owe
+    private BigDecimal totalOwedToYou;                 // Sum of net amounts owed to you
+    private List<CounterpartDebtResponse> counterparts; // Grouped and netted by counterpart
 }

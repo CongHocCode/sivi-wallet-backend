@@ -76,7 +76,10 @@ public class BackupServiceImpl implements BackupService {
         if (includeDebts) {
             // Re-use existing getDebts logic for PENDING debts
             DebtLedgerResponse pendingLedger = billService.getDebts();
-            for (DebtItemResponse d : pendingLedger.getDebts()) {
+            List<DebtItemResponse> allPendingItems = pendingLedger.getCounterparts().stream()
+                    .flatMap(c -> c.getItems().stream())
+                    .toList();
+            for (DebtItemResponse d : allPendingItems) {
                 LocalDateTime debtDate = d.getCreatedAt() != null ? d.getCreatedAt() : LocalDateTime.now();
                 if ((startDateTime == null || !debtDate.isBefore(startDateTime)) &&
                         (endDateTime == null || !debtDate.isAfter(endDateTime))) {
